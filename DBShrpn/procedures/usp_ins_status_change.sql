@@ -40,6 +40,7 @@ GO
         @p_batchname     = Job Scheduler Batch Name (i.e. 'GHR')
         @p_qualifier     = Job Scheduler Qualifier (i.e. 'INTERFACES')
         @p_activity_date = Current System Date
+        @p_debug         = Debug flag (Y/N) Enables logging to table dbo.ghr_debug
 
 
     Example:
@@ -65,6 +66,7 @@ GO
                                                         - tax ceiling, tax flag, nic flag
                                                     2) On Error code U00043 added condition @emp_status_code = 'RH'
                                                     3) Updated bad error messages to include 'bypassing record' in the description for clarity
+            11/23/2026  CJP                         4) Added logic to enable dynamic logging
 
 ************************************************************************************/
 
@@ -74,6 +76,7 @@ CREATE PROCEDURE dbo.usp_ins_status_change
     , @p_batchname          varchar(08)
     , @p_qualifier          varchar(30)
     , @p_activity_date      datetime
+    , @p_debug              char(1) = 'N'
     )
 AS
 
@@ -240,7 +243,26 @@ BEGIN
 
     BEGIN TRY
 
-       SET @v_step_position = 'Declaring cursor crsrHR'
+        -- Log procedure parameter values
+        IF (@p_debug = 'Y')
+        BEGIN
+
+            INSERT INTO DBShrpn.dbo.ghr_debug (text_line)
+            VALUES
+                  (REPLICATE('*', 50))
+                ,('Procedure DBShrpn.dbo.usp_ins_status_change - Parameters:')
+                ,('@p_user_id = '       + @v_single_quote + @p_user_id                              + @v_single_quote)
+                ,('@p_batchname = '     + @v_single_quote + @p_batchname                            + @v_single_quote)
+                ,('@p_qualifier = '     + @v_single_quote + @p_qualifier                            + @v_single_quote)
+                ,('@p_activity_date = ' + @v_single_quote + CONVERT(varchar, @p_activity_date, 112) + @v_single_quote)
+                ,('@p_debug = '         + @v_single_quote + @p_debug                                + @v_single_quote)
+                ,(REPLICATE('*', 50))
+                ,('')
+
+        END
+
+
+        SET @v_step_position = 'Declaring cursor crsrHR'
 
         -- Loop through ghr_employee_events_temp to populate error message log entry
         DECLARE crsrHR CURSOR FAST_FORWARD FOR
@@ -961,34 +983,35 @@ BEGIN
                             BEGIN
 
 
-                                /*
                                 -- Debug
-                                SET @v_step_position = 'Rehire RH usp_upd_hmpl_rehire DEBUG'
+                                IF (@p_debug = 'Y')
+                                BEGIN
 
+                                    SET @v_step_position = 'Rehire RH usp_upd_hmpl_rehire DEBUG'
 
-                                INSERT DBShrpn.dbo.ghr_debug (text_line)
-                                VALUES('EXECUTE DBShrpn.dbo.usp_upd_hmpl_rehire')
-                                , ( ' @p_emp_id =                 = ' + @v_single_quote + RTRIM(@emp_id)                                + @v_single_quote)
-                                , (', @p_previous_emp_id          = ' + @v_single_quote + RTRIM(@w_previous_emp_id)                     + @v_single_quote)
-                                , (', @p_status_change_date       = ' + @v_single_quote + CONVERT(char(8), @w_status_change_date, 112)  + @v_single_quote)
-                                , (', @p_new_empl_id              = ' + @v_single_quote + RTRIM(@empl_id)                               + @v_single_quote)
-                                , (', @p_new_tax_entity_id        = ' + @v_single_quote + RTRIM(@tax_entity_id)                         + @v_single_quote)
-                                , (', @p_new_hire_date            = ' + @v_single_quote + CONVERT(char(8), @eff_date, 112)              + @v_single_quote)
-                                , (', @p_new_classn_cd            = ' + @v_single_quote + RTRIM(@emp_status_classn_code)                + @v_single_quote)
-                                , (', @p_new_reason_cd            = ' + @v_single_quote + @v_EMPTY_SPACE                                + @v_single_quote)
-                                , (', @p_new_assigned_to_code     = ' + @v_single_quote + RTRIM(@w_assigned_to_code)                    + @v_single_quote)
-                                , (', @p_new_job_or_pos_id        = ' + @v_single_quote + RTRIM(@w_job_or_pos_id)                       + @v_single_quote)
-                                , (', @p_new_pay_group_id         = ' + @v_single_quote + RTRIM(@pay_group_id)                          + @v_single_quote)
-                                , (', @p_new_time_reporting_meth  = ' + @v_single_quote + RTRIM(@time_reporting_meth_code)              + @v_single_quote)
-                                , (', @p_job_end_date             = ' + @v_single_quote + CONVERT(char(8), @w_job_end_date, 112)        + @v_single_quote)
-                                , (', @p_position_end_date        = ' + @v_single_quote + CONVERT(char(8), @w_position_end_date, 112)   + @v_single_quote)
-                                , (', @p_taxing_country           = ' + @v_single_quote + RTRIM(@w_taxing_country_code)                 + @v_single_quote)
-                                , (', @p_new_pay_elem_ctrl_grp_id = ' + @v_single_quote + RTRIM(@pay_element_ctrl_grp_id)               + @v_single_quote)
-                                , (', @p_allow_pay_updates_ind    = ' + @v_single_quote + 'Y'                                           + @v_single_quote)
-                                , (', @p_old_chgstamp             = ' + @v_single_quote + CONVERT(varchar, @w_old_chgstamp, 0)          + @v_single_quote)
-                                , (' ');
-                                */
+                                    INSERT DBShrpn.dbo.ghr_debug (text_line)
+                                    VALUES('EXECUTE DBShrpn.dbo.usp_upd_hmpl_rehire')
+                                    , ( ' @p_emp_id =                 = ' + @v_single_quote + RTRIM(@emp_id)                                + @v_single_quote)
+                                    , (', @p_previous_emp_id          = ' + @v_single_quote + RTRIM(@w_previous_emp_id)                     + @v_single_quote)
+                                    , (', @p_status_change_date       = ' + @v_single_quote + CONVERT(varchar, @w_status_change_date, 112)  + @v_single_quote)
+                                    , (', @p_new_empl_id              = ' + @v_single_quote + RTRIM(@empl_id)                               + @v_single_quote)
+                                    , (', @p_new_tax_entity_id        = ' + @v_single_quote + RTRIM(@tax_entity_id)                         + @v_single_quote)
+                                    , (', @p_new_hire_date            = ' + @v_single_quote + CONVERT(varchar, @eff_date, 112)              + @v_single_quote)
+                                    , (', @p_new_classn_cd            = ' + @v_single_quote + RTRIM(@emp_status_classn_code)                + @v_single_quote)
+                                    , (', @p_new_reason_cd            = ' + @v_single_quote + @v_EMPTY_SPACE                                + @v_single_quote)
+                                    , (', @p_new_assigned_to_code     = ' + @v_single_quote + RTRIM(@w_assigned_to_code)                    + @v_single_quote)
+                                    , (', @p_new_job_or_pos_id        = ' + @v_single_quote + RTRIM(@w_job_or_pos_id)                       + @v_single_quote)
+                                    , (', @p_new_pay_group_id         = ' + @v_single_quote + RTRIM(@pay_group_id)                          + @v_single_quote)
+                                    , (', @p_new_time_reporting_meth  = ' + @v_single_quote + RTRIM(@time_reporting_meth_code)              + @v_single_quote)
+                                    , (', @p_job_end_date             = ' + @v_single_quote + CONVERT(varchar, @w_job_end_date, 112)        + @v_single_quote)
+                                    , (', @p_position_end_date        = ' + @v_single_quote + CONVERT(varchar, @w_position_end_date, 112)   + @v_single_quote)
+                                    , (', @p_taxing_country           = ' + @v_single_quote + RTRIM(@w_taxing_country_code)                 + @v_single_quote)
+                                    , (', @p_new_pay_elem_ctrl_grp_id = ' + @v_single_quote + RTRIM(@pay_element_ctrl_grp_id)               + @v_single_quote)
+                                    , (', @p_allow_pay_updates_ind    = ' + @v_single_quote + 'Y'                                           + @v_single_quote)
+                                    , (', @p_old_chgstamp             = ' + @v_single_quote + CONVERT(varchar, @w_old_chgstamp, 0)          + @v_single_quote)
+                                    , (' ');
 
+                                END
 
 
                                 SET @v_step_position = 'Rehire RH usp_upd_hmpl_rehire'
@@ -1018,6 +1041,24 @@ BEGIN
                                 ---------------------------------------------------------------------------
                                 -- Updates associate's pay elements
                                 ---------------------------------------------------------------------------
+                                IF (@p_debug = 'Y')
+                                BEGIN
+
+                                    SET @v_step_position = 'Rehire RH - Update Pay Elements Debug'
+
+                                    INSERT DBShrpn.dbo.ghr_debug (text_line)
+                                    VALUES
+                                      ('EXECUTE DBShrpn.dbo.usp_ins_hpcg_hepy')
+                                    , ('@p_emp_id             = ' + @v_single_quote + RTRIM(@emp_id)                        + @v_single_quote)
+                                    , (', @p_empl_id          = ' + @v_single_quote + RTRIM(@empl_id)                       + @v_single_quote)
+                                    , (', @p_new_pay_group_id = ' + @v_single_quote + RTRIM(@pay_group_id)                  + @v_single_quote)
+                                    , (', @p_new_pecg_id      = ' + @v_single_quote + RTRIM(@pay_element_ctrl_grp_id)       + @v_single_quote)
+                                    , (', @p_as_of_date       = ' + @v_single_quote + CONVERT(varchar, @eff_date, 112)    + @v_single_quote)
+                                    , (' ');
+
+                                END
+
+
                                 SET @v_step_position = 'Rehire RH - Update Pay Elements Debug'
 
                                 /*
@@ -1157,22 +1198,26 @@ BEGIN
                         IF (@w_curr_status = 'A')
                             BEGIN
 
-                                /*
-                                SET @v_step_position = @v_step_position + ' - Active DEBUG'
-                                INSERT DBShrpn.dbo.ghr_debug (text_line)
-                                VALUES('EXECUTE DBShrpn.dbo.usp_upd_hmpl_inactivate')
-                                , ('@p_emp_id                           = ' + @v_single_quote + RTRIM(@emp_id)                                      + @v_single_quote)
-                                , (', @p_status_change_date             = ' + @v_single_quote + CONVERT(char(8), @w_status_change_date, 112)        + @v_single_quote)
-                                , (', @p_inactivate_date                = ' + @v_single_quote + CONVERT(char(8), @eff_date)                       + @v_single_quote)
-                                , (', @p_new_reason                     = ' + @v_single_quote + @v_EMPTY_SPACE                                      + @v_single_quote)
-                                , (', @p_new_loa_expd_date              = ' + @v_single_quote + CONVERT(char(8), @v_END_OF_TIME_DATE, 112)          + @v_single_quote)
-                                , (', @p_new_classification_cd          = ' + @v_single_quote + RTRIM(@emp_status_classn_code)                      + @v_single_quote)
-                                , (', @p_allow_emp_pay_updates_ind      = ' + @v_single_quote + 'Y'                                                 + @v_single_quote)
-                                , (', @p_pay_status_code                = ' + @v_single_quote + @pay_status_code                                    + @v_single_quote)
-                                , (', @p_last_day_paid                  = ' + @v_single_quote + CONVERT(char(8), @v_BEG_OF_TIME_DATE, 112)          + @v_single_quote)
-                                , (', @p_old_chgstamp                   = ' + @v_single_quote + CONVERT(varchar, @w_old_chgstamp, 0)                + @v_single_quote)
-                                , (' ');
-                                */
+                                IF (@p_debug = 'Y')
+                                BEGIN
+                                    SET @v_step_position = @v_step_position + ' - Active DEBUG'
+
+                                    INSERT DBShrpn.dbo.ghr_debug (text_line)
+                                    VALUES('EXECUTE DBShrpn.dbo.usp_upd_hmpl_inactivate')
+                                    , ('@p_emp_id                           = ' + @v_single_quote + RTRIM(@emp_id)                                      + @v_single_quote)
+                                    , (', @p_status_change_date             = ' + @v_single_quote + CONVERT(varchar, @w_status_change_date, 112)        + @v_single_quote)
+                                    , (', @p_inactivate_date                = ' + @v_single_quote + CONVERT(varchar, @eff_date)                         + @v_single_quote)
+                                    , (', @p_new_reason                     = ' + @v_single_quote + @v_EMPTY_SPACE                                      + @v_single_quote)
+                                    , (', @p_new_loa_expd_date              = ' + @v_single_quote + CONVERT(varchar, @v_END_OF_TIME_DATE, 112)          + @v_single_quote)
+                                    , (', @p_new_classification_cd          = ' + @v_single_quote + RTRIM(@emp_status_classn_code)                      + @v_single_quote)
+                                    , (', @p_allow_emp_pay_updates_ind      = ' + @v_single_quote + 'Y'                                                 + @v_single_quote)
+                                    , (', @p_pay_status_code                = ' + @v_single_quote + @pay_status_code                                    + @v_single_quote)
+                                    , (', @p_last_day_paid                  = ' + @v_single_quote + CONVERT(varchar, @v_BEG_OF_TIME_DATE, 112)          + @v_single_quote)
+                                    , (', @p_old_chgstamp                   = ' + @v_single_quote + CONVERT(varchar, @w_old_chgstamp, 0)                + @v_single_quote)
+                                    , (' ');
+
+                                END
+
 
                                 SET @v_step_position = @v_step_position + ' - Active'
 
@@ -1204,30 +1249,33 @@ BEGIN
                         IF (@w_curr_status IN ('A','I'))
                             BEGIN
 
-
-
                                 SELECT @pay_status_code = eempl.pay_status_code
                                     , @old_eff_date     = eempl.eff_date
                                 FROM DBShrpn.dbo.uvu_emp_employment_most_rec eempl
                                 WHERE (emp_id = @emp_id)
 
-                                /*
-                                SET @v_step_position = @v_step_position + ' (''A'' or ''I'') - DEBUG'
-                                INSERT DBShrpn.dbo.ghr_debug (text_line)
-                                VALUES('EXECUTE DBShrpn.dbo.usp_upd_hmpl_terminate')
-                                , ('@p_emp_id                       = ' + @v_single_quote + RTRIM(@emp_id)                                      + @v_single_quote)
-                                , (', @p_status_change_date         = ' + @v_single_quote + CONVERT(char(8), @w_status_change_date, 112)        + @v_single_quote)
-                                , (', @p_termination_date           = ' + @v_single_quote + CONVERT(char(8), @eff_date, 112)                  + @v_single_quote)
-                                , (', @p_new_classn_cd              = ' + @v_single_quote + @emp_status_classn_code                             + @v_single_quote)
-                                , (', @p_date_of_death              = ' + @v_single_quote + CONVERT(char(8), @v_END_OF_TIME_DATE, 112)          + @v_single_quote)
-                                , (', @p_new_reason_code            = ' + @v_single_quote + RTRIM(@reason_code)                                 + @v_single_quote)
-                                , (', @p_new_pay_through_date       = ' + @v_single_quote + CONVERT(char(8), @pay_through_date, 112)          + @v_single_quote)
-                                , (', @p_new_rehire_conson          = ' + @v_single_quote + @consider_for_rehire_ind                            + @v_single_quote)
-                                , (', @p_pay_status_code            = ' + @v_single_quote + RTRIM(pay_status_code)                              + @v_single_quote)
-                                , (', @p_last_day_paid              = ' + @v_single_quote + CONVERT(char(8), @v_BEG_OF_TIME_DATE, 112)          + @v_single_quote)
-                                , (', @p_old_chgstamp               = ' + @v_single_quote + CONVERT(varchar, @w_old_chgstamp, 0)                + @v_single_quote)
-                                , (' ');
-                                */
+                                IF (@p_debug = 'Y')
+                                BEGIN
+
+                                    SET @v_step_position = @v_step_position + ' (''A'' or ''I'') - DEBUG'
+
+                                    INSERT DBShrpn.dbo.ghr_debug (text_line)
+                                    VALUES('EXECUTE DBShrpn.dbo.usp_upd_hmpl_terminate')
+                                    , ('@p_emp_id                       = ' + @v_single_quote + RTRIM(@emp_id)                                      + @v_single_quote)
+                                    , (', @p_status_change_date         = ' + @v_single_quote + CONVERT(varchar, @w_status_change_date, 112)        + @v_single_quote)
+                                    , (', @p_termination_date           = ' + @v_single_quote + CONVERT(varchar, @eff_date, 112)                    + @v_single_quote)
+                                    , (', @p_new_classn_cd              = ' + @v_single_quote + @emp_status_classn_code                             + @v_single_quote)
+                                    , (', @p_date_of_death              = ' + @v_single_quote + CONVERT(varchar, @v_END_OF_TIME_DATE, 112)          + @v_single_quote)
+                                    , (', @p_new_reason_code            = ' + @v_single_quote + RTRIM(@reason_code)                                 + @v_single_quote)
+                                    , (', @p_new_pay_through_date       = ' + @v_single_quote + CONVERT(varchar, @pay_through_date, 112)            + @v_single_quote)
+                                    , (', @p_new_rehire_conson          = ' + @v_single_quote + @consider_for_rehire_ind                            + @v_single_quote)
+                                    , (', @p_pay_status_code            = ' + @v_single_quote + RTRIM(@pay_status_code)                              + @v_single_quote)
+                                    , (', @p_last_day_paid              = ' + @v_single_quote + CONVERT(varchar, @v_BEG_OF_TIME_DATE, 112)          + @v_single_quote)
+                                    , (', @p_old_chgstamp               = ' + @v_single_quote + CONVERT(varchar, @w_old_chgstamp, 0)                + @v_single_quote)
+                                    , (' ');
+
+                                END
+                                
 
                                 SET @v_step_position = @v_step_position + ' (''A'' or ''I'')'
 
