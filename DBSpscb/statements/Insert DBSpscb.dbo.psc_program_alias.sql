@@ -1,41 +1,53 @@
 USE [DBSpscb];
 GO
 
-DELETE FROM dbo.psc_program_alias
-WHERE (psc_program_alias IN ('AUDITBNK'
-                            , 'AUDITRPT'
-                            , 'DOWNLOAD'
-                            , 'EVENT'
-                            , 'EVENT2'
-                            , 'INTEBANK'
-                            , 'INTERFACE'
-                            , 'REPORT'
-                            , 'SAVEXTV'
-                            , 'SENDAUDIT'
-                            , 'SENDFILE'
-                            , 'SSFORT'
-                            , 'SSVENUS'
-                            , 'UPDBANK'
-                            , 'UPLOAD'
-							));
-GO
+BEGIN
 
-INSERT [dbo].[psc_program_alias] ([psc_key], [psc_pgm_name], [psc_window_id], [psc_pgm_op_sys], [psc_dbs_prog_sw], [psc_owner], [psc_access], [chgstamp])
-VALUES
-  (N'AUDITBNK'	, N'C:\FTP_DATA\EXEDEV\Batch\AUDITBANK.BAT'				, N'', N'', 0, N'DBS'		, N'PUBLIC', 2)
-, (N'AUDITRPT'	, N'C:\FTP_DATA\EXEDEV\Batch\AUDITRPT.BAT'				, N'', N'', 0, N'DBS'		, N'PUBLIC', 11)
-, (N'DOWNLOAD'	, N'C:\FTP_DATA\EXEDEV\CSHCMInterface\Interface.bat'	, N'', N'', 0, N'DBS'		, N'PUBLIC', 1)
-, (N'EVENT'		, N'C:\FTP_DATA\EXEDEV\Batch\EVENT.bat'					, N'', N'', 0, N'JGROSS'	, N'PUBLIC', 1)
-, (N'EVENT2'	, N'C:\FTP_DATA\EXEDEV\Batch\EVENT2.bat'				, N'', N'', 0, N'JGROSS'	, N'PUBLIC', 1)
-, (N'INTEBANK'	, N'C:\FTP_DATA\EXEDEV\Batch\INTEBANK.BAT'				, N'', N'', 0, N'DBS'		, N'PUBLIC', 2)
-, (N'INTERFACE'	, N'C:\FTP_DATA\EXEDEV\Batch\INTERFACE.BAT'				, N'', N'', 0, N'DBS'		, N'PUBLIC', 4)
-, (N'REPORT'	, N'C:\FTP_DATA\EXEDEV\Batch\SendReport.bat'			, N'', N'', 0, N'DBS'		, N'PUBLIC', 1)
-, (N'SAVEXTV'	, N'C:\FTP_DATA\EXEDEV\Batch\SAVE_EXTRACTV.bat'			, N'', N'', 0, N'DBS'		, N'PUBLIC', 2)
-, (N'SENDAUDIT'	, N'C:\FTP_DATA\EXEDEV\Batch\SendAudit.bat'				, N'', N'', 0, N'DBS'		, N'PUBLIC', 1)
-, (N'SENDFILE'	, N'C:\FTP_DATA\EXEDEV\Batch\SENDFILE.bat'				, N'', N'', 0, N'JGROSS'	, N'PUBLIC', 1)
-, (N'SSFORT'	, N'C:\FTP_DATA\EXEDEV\Batch\SSFORT.BAT'				, N'', N'', 0, N'DBS'		, N'PUBLIC', 2)
-, (N'SSVENUS'	, N'C:\FTP_DATA\EXEDEV\Batch\SSVENUS.BAT'				, N'', N'', 0, N'DBS'		, N'PUBLIC', 2)
-, (N'UPDBANK'	, N'C:\FTP_DATA\EXEDEV\BATCH\UPDBANK.bat'				, N'', N'', 0, N'DBS'		, N'PUBLIC', 2)
-, (N'UPLOAD'	, N'C:\FTP_DATA\EXEDEV\BATCH\UPLOAD_GOSL.bat'			, N'', N'', 0, N'JGROSS'	, N'PUBLIC', 5);
+  DECLARE @v_path	varchar(255);
+
+	IF (@@SERVERNAME = [DEVSERVER])
+		SET @v_path ='C:\FTP_DATA\EXEDEV\Batch\';
+	ELSE
+		SET @v_path ='C:\FTP_DATA\EXEPRD\Batch\';
+
+
+  DELETE FROM dbo.psc_program_alias
+  WHERE (psc_program_alias IN ('AUDITBNK'
+                              , 'AUDITRPT'
+                              , 'DOWNLOAD'
+                              , 'EVENT'
+                              , 'EVENT2'
+                              , 'INTEBANK'
+                              , 'INTERFACE'
+                              , 'REPORT'
+                              , 'SAVEXTV'
+                              , 'SENDAUDIT'
+                              , 'SENDFILE'
+                              , 'SSFORT'
+                              , 'SSVENUS'
+                              , 'UPDBANK'
+                              , 'UPLOAD'
+                              ,'RENAMEPAYSLIP'
+                              ,'UPLOADPAYSLIP'
+                              ));
+
+  INSERT [dbo].[psc_program_alias] ([psc_key], [psc_pgm_name], [psc_window_id], [psc_pgm_op_sys], [psc_dbs_prog_sw], [psc_owner], [psc_access], [chgstamp])
+  VALUES
+    (N'AUDITBNK'	   , @v_path + N'AUDITBANK.BAT'		   , N'', N'', 0, N'DBS'	  , N'PUBLIC', 0)
+  , (N'AUDITRPT'	   , @v_path + N'AUDITRPT.BAT'		   , N'', N'', 0, N'DBS'	  , N'PUBLIC', 0)
+  , (N'DOWNLOAD'	   , @v_path + N'Interface.bat'	     , N'', N'', 0, N'DBS'	  , N'PUBLIC', 0)
+  , (N'EVENT'	  	   , @v_path + N'EVENT.bat'				   , N'', N'', 0, N'JGROSS' , N'PUBLIC', 0)
+  , (N'EVENT2'  	   , @v_path + N'EVENT2.bat'			   , N'', N'', 0, N'JGROSS' , N'PUBLIC', 0)
+  , (N'INTEBANK'	   , @v_path + N'INTEBANK.BAT'		   , N'', N'', 0, N'DBS'		, N'PUBLIC', 0)
+  , (N'INTERFACE'	   , @v_path + N'INTERFACE.BAT'		   , N'', N'', 0, N'DBS'		, N'PUBLIC', 0)
+  , (N'REPORT'	     , @v_path + N'SendReport.bat'	   , N'', N'', 0, N'DBS'		, N'PUBLIC', 0)
+  , (N'SAVEXTV'	     , @v_path + N'SAVE_EXTRACTV.bat'  , N'', N'', 0, N'DBS'		, N'PUBLIC', 0)
+  , (N'SENDAUDIT'	   , @v_path + N'SendAudit.bat'		   , N'', N'', 0, N'DBS'		, N'PUBLIC', 0)
+  , (N'SENDFILE'	   , @v_path + N'SENDFILE.bat'			 , N'', N'', 0, N'JGROSS' , N'PUBLIC', 0)
+  , (N'UPDBANK' 	   , @v_path + N'UPDBANK.bat'			   , N'', N'', 0, N'DBS'		, N'PUBLIC', 0)
+  , (N'UPLOAD'  	   , @v_path + N'UPLOAD_GOSL.bat'	   , N'', N'', 0, N'JGROSS' , N'PUBLIC', 0)
+	, (N'RENAMEPAYSLIP', @v_path + 'PayslipDateStamp.bat', N'', N'', 0, N'DBS'    , N'PUBLIC', 0)
+	, (N'UPLOADPAYSLIP', @v_path + 'UploadPayslip.bat'   , N'', N'', 0, N'DBS'    , N'PUBLIC', 0);
+
+END
 GO
-;

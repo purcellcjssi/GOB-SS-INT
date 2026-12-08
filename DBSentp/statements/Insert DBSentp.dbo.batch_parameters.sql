@@ -2,9 +2,19 @@ USE [DBSentp];
 GO
 
 
+DECLARE @v_path	varchar(255);
+
+
 DELETE FROM dbo.batch_parameters
 WHERE (batch_parameter_key = 'GHR_EMPLOYEE_EVENTS');
-GO
+
+
+-- Set dev or prod path
+IF (@@SERVERNAME = [DEVSERVER])
+  SET @v_path ='C:\FTP_DATA\DATA\DEV\Load\';
+ELSE
+  SET @v_path ='C:\FTP_DATA\DATA\PRD\Load\';
+
 
 
 INSERT [dbo].[batch_parameters]
@@ -29,16 +39,15 @@ VALUES
   N'GHR_EMPLOYEE_EVENTS'
 , N''
 , N'TAB'
-, N'C:\FTP_DATA\DATA\DEV\Load\Interface.txt'
+, @v_path + 'Interface_SS.txt'
 , N'hrpn'
 , N'ghr_employee_events'
 , N'51'
 , N'DBS'
 , N'usp_cleanup_tbl'
 , N''
-, N'C:\FTP_DATA\DATA\DEV\Load\Loaded'
+, @v_path + 'Loaded'
 , N''
 , N'M'
-, 2
-);
+, 2);
 GO
